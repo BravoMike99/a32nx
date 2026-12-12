@@ -103,12 +103,10 @@ import { FlightPlan } from '@fmgc/flightplanning/plans/FlightPlan';
 import { A32NXFcuBusEvents } from '@shared/publishers/A32NXFcuBusPublisher';
 import { A32NXFgBusEvents } from '@shared/publishers/A32NXFGBusPublisher';
 import { formatWindRequest } from '@fmgc/flightplanning/uplink/WindUplinkUtilts';
-import { MAXIMUM_CERTIFIED_FLIGHT_LEVEL } from '@shared/A32NXPerformanceConstants';
+import { MAXIMUM_CERTIFIED_FLIGHT_LEVEL, MMO, VMO } from '@shared/A32NXPerformanceConstants';
 export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInterface, Fmgc {
   private static DEBUG_INSTANCE: FMCMainDisplay;
 
-  private static readonly MMO = 0.8;
-  private static readonly VMO = 340;
   protected readonly sub = this.bus.getSubscriber<ClockEvents & EngineOutEvents & A32NXFcuBusEvents>();
 
   /** Naughty hack. We assume that we're always subclassed by A320_Neo_CDU_MainDisplay. */
@@ -1344,8 +1342,8 @@ export abstract class FMCMainDisplay implements FmsDataInterface, FmsDisplayInte
         // DES
       } else {
         const cleanConfig = this.flapHandleIndex.get() === 0;
-        vPfd = cleanConfig ? FMCMainDisplay.VMO : this.vMax.get() - 10;
-        isMach = cleanConfig ? this.getManagedTargets(FMCMainDisplay.VMO, FMCMainDisplay.MMO)[1] : false;
+        vPfd = cleanConfig ? VMO : this.vMax.get() - 10;
+        isMach = cleanConfig ? this.getManagedTargets(VMO, MMO)[1] : false;
       }
     } else if (this.holdDecelReached) {
       vPfd = this.holdSpeedTarget;
