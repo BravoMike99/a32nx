@@ -357,6 +357,8 @@ export class FlightManagementComputer implements FmcInterface {
   private readonly atsuBusSubscriber = this.bus.getSubscriber<AtsuToFmsEvents>();
   private readonly preselectedClimbSpeed = Subject.create<number | null>(null);
   private readonly preselectedCruiseSpeed = Subject.create<number | null>(null);
+  /** Not updated as of now. */
+  public readonly simDuration = 0;
 
   constructor(
     private instance: FmcIndex,
@@ -1210,10 +1212,10 @@ export class FlightManagementComputer implements FmcInterface {
       // Invalidate preselected speeds if we are beyond the relevant flight phases.
       const flightPhase = this.#fmgc.getFlightPhase();
       if (flightPhase > FmgcFlightPhase.Takeoff) {
-        this.#flightPlanService.active.setPerformanceData('preselectedClimbSpeed', null);
+        this.flightPlanService.active.setPerformanceData('preselectedClimbSpeed', null);
       }
       if (flightPhase > FmgcFlightPhase.Climb) {
-        this.#flightPlanService.active.setPerformanceData('preselectedCruiseSpeed', null);
+        this.flightPlanService.active.setPerformanceData('preselectedCruiseSpeed', null);
       }
     }
     this.loadActiveFlightPlanFuelAndApproachData();
