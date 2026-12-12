@@ -355,8 +355,8 @@ export class FlightManagementComputer implements FmcInterface {
   private readonly atsuBusPublisher = this.bus.getPublisher<FmsToAtsuEvents>();
   private readonly datalinkBusPublisher = this.bus.getPublisher<FmsToDatalinkSubsystemEvents>();
   private readonly atsuBusSubscriber = this.bus.getSubscriber<AtsuToFmsEvents>();
-
-  public readonly simDuration = 0;
+  private readonly preselectedClimbSpeed = Subject.create<number | null>(null);
+  private readonly preselectedCruiseSpeed = Subject.create<number | null>(null);
 
   constructor(
     private instance: FmcIndex,
@@ -533,6 +533,16 @@ export class FlightManagementComputer implements FmcInterface {
         .handle(() => {
           this.addMessageToQueue(NXSystemMessages.draftWindsInserted, undefined, undefined);
         }),
+      this.preselectedClimbSpeed.sub((v) => {
+        if (v === null || this.flightPhase.get() === FmgcFlightPhase.Takeoff) {
+          this.acInterface.updatePreSelSpeedMach(v);
+        }
+      }),
+      this.preselectedCruiseSpeed.sub((v) => {
+        if (v === null || this.flightPhase.get() === FmgcFlightPhase.Climb) {
+          this.acInterface.updatePreSelSpeedMach(v);
+        }
+      }),
     );
 
     for (let i = 0; i < this.uplinkWaitingInsertionSec.length; i++) {
@@ -1197,6 +1207,14 @@ export class FlightManagementComputer implements FmcInterface {
       if (flightNumber !== null) {
         await this.onActiveFlightNumberChanged(flightNumber);
       }
+      // Invalidate preselected speeds if we are beyond the relevant flight phases.
+      const flightPhase = this.#fmgc.getFlightPhase();
+      if (flightPhase > FmgcFlightPhase.Takeoff) {
+        this.#flightPlanService.active.setPerformanceData('preselectedClimbSpeed', null);
+      }
+      if (flightPhase > FmgcFlightPhase.Climb) {
+        this.#flightPlanService.active.setPerformanceData('preselectedCruiseSpeed', null);
+      }
     }
     this.loadActiveFlightPlanFuelAndApproachData();
   }
@@ -1476,7 +1494,7 @@ export class FlightManagementComputer implements FmcInterface {
         }
 
         pd.tripFuelAtPreflight.set((this.getTripFuel() ?? 0) / 1000); // in tons
-        this.flightPlanInterface.active.performanceData.takeoffWeight?.set(this.fmgc.getGrossWeightKg());
+        this.flightPlanInterface.active.setPerformanceData('takeoffWeight', this.fmgc.getGrossWeightKg());
 
         this.flightPlanService.active.setPerformanceData('pilotTaxiFuel', null);
         this.flightPlanService.active.setPerformanceData('pilotRouteReserveFuel', null);
@@ -1488,9 +1506,7 @@ export class FlightManagementComputer implements FmcInterface {
 
         /** Arm preselected speed/mach for next flight phase */
         const climbPreSel = plan.performanceData.preselectedClimbSpeed.get();
-        if (climbPreSel) {
-          this.acInterface.updatePreSelSpeedMach(climbPreSel);
-        }
+        this.acInterface.updatePreSelSpeedMach(climbPreSel);
         if (thrustOrAccelerationChanged) {
           this.acInterface.updateThrustReductionAcceleration();
         }
@@ -1505,7 +1521,7 @@ export class FlightManagementComputer implements FmcInterface {
         /** Activate pre selected speed/mach */
         if (prevPhase === FmgcFlightPhase.Takeoff) {
           const climbPreSel = plan.performanceData.preselectedClimbSpeed.get();
-          if (climbPreSel) {
+          if (climbPreSel !== null) {
             this.acInterface.activatePreSelSpeedMach(climbPreSel);
           }
         }
@@ -1520,6 +1536,7 @@ export class FlightManagementComputer implements FmcInterface {
           this.flightPlanInterface.active.setPerformanceData('cruiseFlightLevel', fcuAltitude / 100);
           SimVar.SetSimVarValue('L:A32NX_AIRLINER_CRUISE_ALTITUDE', 'number', fcuAltitude);
         }
+        this.flightPlanInterface.active.setPerformanceData('preselectedClimbSpeed', null);
 
         break;
       }
@@ -1529,9 +1546,10 @@ export class FlightManagementComputer implements FmcInterface {
         const preselectedCruiseSpeed = this.flightPlanInterface.active.performanceData.preselectedCruiseSpeed.get();
 
         /** Activate pre selected speed/mach */
-        if (prevPhase === FmgcFlightPhase.Climb && preselectedCruiseSpeed) {
+        if (prevPhase === FmgcFlightPhase.Climb && preselectedCruiseSpeed !== null) {
           this.acInterface.activatePreSelSpeedMach(preselectedCruiseSpeed);
         }
+        this.flightPlanInterface.active.setPerformanceData('preselectedCruiseSpeed', null);
         break;
       }
 
@@ -1719,7 +1737,6 @@ export class FlightManagementComputer implements FmcInterface {
         this.modules[i].onUpdate(throttledDt);
       }
       this.navigation.update(throttledDt);
-      this.loadActiveFlightPlanFuelAndApproachData();
       if (this.flightPlanInterface.hasActive) {
         const flightPhase = this.flightPhase.get();
         this.enginesWereStarted.set(
@@ -1788,6 +1805,7 @@ export class FlightManagementComputer implements FmcInterface {
       if (flightPlanChanged) {
         this.acInterface.updateManagedProfile();
         this.acInterface.updateDestinationData();
+        this.loadActiveFlightPlanFuelAndApproachData();
 
         // Update ND plan center, but only if not on F-PLN page. There has to be a better solution though.
         if (this.mfdReference?.uiService.activeUri.get().page !== 'f-pln') {
@@ -1966,8 +1984,8 @@ export class FlightManagementComputer implements FmcInterface {
 
     // Delete pre-selected speeds
     const activePlan = this.flightPlanInterface.active;
-    activePlan.performanceData.preselectedClimbSpeed.set(null);
-    activePlan.performanceData.preselectedCruiseSpeed.set(null);
+    activePlan.setPerformanceData('preselectedClimbSpeed', null);
+    activePlan.setPerformanceData('preselectedCruiseSpeed', null);
     let stepDeleted = false;
 
     // Delete planned/future altitude steps
@@ -2090,6 +2108,8 @@ export class FlightManagementComputer implements FmcInterface {
     this.alternateFuel.set(pd?.alternateFuel.get() ?? null);
     this.finalFuelWeight.set(pd?.finalHoldingFuel.get() ?? null);
     this.destinationRunwayBearing.set(flightplan?.destinationRunway?.magneticBearing ?? null);
+    this.preselectedClimbSpeed.set(pd?.preselectedClimbSpeed.get() ?? null);
+    this.preselectedCruiseSpeed.set(pd?.preselectedCruiseSpeed.get() ?? null);
   }
 
   public trySetCruiseFl(fl: number, intoPlan: FlightPlanIndex = FlightPlanIndex.Active): boolean {
