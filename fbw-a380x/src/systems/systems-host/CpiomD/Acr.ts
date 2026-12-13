@@ -1,6 +1,6 @@
 //  Copyright (c) 2026 FlyByWire Simulations
 //  SPDX-License-Identifier: GPL-3.0
-import { FrequencyMode, RegisteredSimVar } from '@flybywiresim/fbw-sdk';
+import { FrequencyMode, NXDataStore, RegisteredSimVar } from '@flybywiresim/fbw-sdk';
 import { ConsumerSubject, EventBus, SimVarValueType } from '@microsoft/msfs-sdk';
 import { Router, VhfRadioInterface } from '@datalink/router';
 import { CpiomData } from '@providers/CpiomPublisher';
@@ -24,7 +24,7 @@ export class Acr {
   private readonly router: Router;
 
   constructor(private readonly bus: EventBus) {
-    this.router = new Router(bus, false, false, new A380xVhfProvider());
+    this.router = new Router(bus, false, false, new A380xVhfProvider(), NXDataStore.getSetting('WIND_UPLINK_SRC_SIM'));
     this.available.sub((available) => {
       if (available) {
         this.router.powerUp();

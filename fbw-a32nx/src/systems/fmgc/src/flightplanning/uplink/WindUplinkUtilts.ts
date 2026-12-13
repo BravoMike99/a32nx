@@ -82,8 +82,16 @@ export function formatWindRequest(
       flightLevels,
       waypoints: cruiseLegs.map((leg) => {
         const isStoredWaypoint = (dataManager?.getStoredWaypointsByIdent(leg.ident).length ?? 0) > 0;
-
-        return isStoredWaypoint ? leg.definition.waypoint!.location : leg.ident;
+        if (isStoredWaypoint) {
+          return {
+            coordinates: leg.definition.waypoint!.location,
+          };
+        } else {
+          return {
+            ident: leg.ident,
+            coordinates: leg.definition.waypoint!.location,
+          };
+        }
       }),
     };
   }

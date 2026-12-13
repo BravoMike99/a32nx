@@ -3,7 +3,7 @@
 //  SPDX-License-Identifier: GPL-3.0
 
 import { ConfigWeatherMap, NXDataStore } from '@flybywiresim/fbw-sdk';
-import { ClockEvents, EventBus } from '@microsoft/msfs-sdk';
+import { ClockEvents, EventBus, Subscribable, WeatherClient } from '@microsoft/msfs-sdk';
 import {
   DatalinkModeCode,
   DatalinkStatusCode,
@@ -46,7 +46,7 @@ export class Router {
 
   private communicationInterface: ActiveCommunicationInterface = ActiveCommunicationInterface.None;
 
-  private vdl: Vdl = new Vdl();
+  private readonly vdl: Vdl = new Vdl();
 
   private waitedComUpdate = 0;
 
@@ -63,6 +63,8 @@ export class Router {
   private lastUpdateTime: number = -1;
 
   private vhfRadios: VhfRadioInterface;
+
+  private;
 
   private readonly clock = this.bus
     .getSubscriber<ClockEvents>()
@@ -115,6 +117,7 @@ export class Router {
     synchronizedAtc: boolean,
     synchronizedAoc: boolean,
     vhfRadios: VhfRadioInterface,
+    private readonly windUplinkSourceIsSim: Subscribable<boolean>,
   ) {
     AcarsConnector.activateAcars();
 
@@ -403,6 +406,7 @@ export class Router {
 
   private satcomDatalinkStatus(): DatalinkStatusCode {
     if (NXDataStore.getLegacy('MODEL_SATCOM_ENABLED') === '1') {
+      //FIXME: 3D satcom is separate from datalink satcom.
       return DatalinkStatusCode.DlkNotAvail;
     }
     return DatalinkStatusCode.NotInstalled;
@@ -417,7 +421,10 @@ export class Router {
     }
 
     requestSent();
-
+    if (this.windUplinkSourceIsSim.get()) {
+      // TODO: Get the cruise winds from sim.
+      await WeatherClient.getWeatherFromPath();
+    }
     return SimBriefConnector.receiveSimBriefWinds(this.bus, request);
   }
 }

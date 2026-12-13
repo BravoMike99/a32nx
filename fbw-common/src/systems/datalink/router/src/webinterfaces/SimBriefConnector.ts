@@ -144,13 +144,10 @@ export class SimBriefConnector {
         wpt.ident !== 'TOC' &&
         wpt.ident !== 'TOD' &&
         requestedCruiseWinds.waypoints.some((reqWpt) => {
-          return (
-            (wpt.type === 'wpt' && typeof reqWpt === 'string' && reqWpt === wpt.ident) ||
-            (wpt.type === 'ltlg' &&
-              typeof reqWpt !== 'string' &&
-              MathUtils.isAboutEqual(reqWpt.lat, parseFloat(wpt.pos_lat)) &&
-              MathUtils.isAboutEqual(reqWpt.long, parseFloat(wpt.pos_long)))
-          );
+          const coordinatesEqual =
+            MathUtils.isAboutEqual(reqWpt.coordinates.long, parseFloat(wpt.pos_long)) &&
+            MathUtils.isAboutEqual(reqWpt.coordinates.lat, parseFloat(wpt.pos_lat));
+          return coordinatesEqual && (wpt.type === 'wpt' ? reqWpt.ident === wpt.ident : true);
         }),
     );
 

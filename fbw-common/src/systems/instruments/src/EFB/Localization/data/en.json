@@ -637,7 +637,8 @@
       "YourSimBriefPilotIdHasBeenValidatedAndUpdatedTo": "Your SimBrief PilotID has been validated and updated to",
       "SAIApiKey": "SAI API Key",
       "AcarsConnected": "Connected",
-      "WaitingForConnection": "Waiting for Connection"
+      "WaitingForConnection": "Waiting for Connection",
+      "WindUplinkSourceSim": "Wind uplink data from simulator"
     },
     "Audio": {
       "Announcements": "Announcements",

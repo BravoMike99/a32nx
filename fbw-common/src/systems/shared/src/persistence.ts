@@ -19,6 +19,7 @@ export interface NXDataStoreSettings {
   CONFIG_AUTO_SIM_ROUTE_LOAD: boolean;
   CONFIG_USING_METRIC_UNIT: boolean;
   EFB_UI_THEME: 'blue' | 'dark' | 'light';
+  WIND_UPLINK_SRC_SIM: boolean;
 }
 
 export type LegacyDataStoreSettingKey<k extends string = string> = k &
@@ -36,6 +37,7 @@ export class NXDataStore {
     CONFIG_AUTO_SIM_ROUTE_LOAD: false,
     CONFIG_USING_METRIC_UNIT: true,
     EFB_UI_THEME: 'blue',
+    WIND_UPLINK_SRC_SIM: true,
   };
 
   private static readonly aircraftProjectPrefix: string = process.env.AIRCRAFT_PROJECT_PREFIX?.toUpperCase() ?? 'UNK';

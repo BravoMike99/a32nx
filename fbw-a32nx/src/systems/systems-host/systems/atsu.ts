@@ -8,7 +8,7 @@ import { SimVarHandling } from '@datalink/common';
 import { Router, VhfRadioInterface } from '@datalink/router';
 import { EventBus, EventSubscriber, Instrument, SimVarValueType } from '@microsoft/msfs-sdk';
 import { PowerSupplyBusTypes } from './powersupply';
-import { RegisteredSimVar } from '@flybywiresim/fbw-sdk';
+import { NXDataStore, RegisteredSimVar } from '@flybywiresim/fbw-sdk';
 
 class A32nxVhfProvider implements VhfRadioInterface {
   private static readonly ComActiveFrequency3 = RegisteredSimVar.create<number>(
@@ -34,7 +34,13 @@ export class AtsuSystem implements Instrument {
 
   constructor(private readonly bus: EventBus) {
     this.simVarHandling = new SimVarHandling(this.bus);
-    this.router = new Router(this.bus, false, false, new A32nxVhfProvider());
+    this.router = new Router(
+      this.bus,
+      false,
+      false,
+      new A32nxVhfProvider(),
+      NXDataStore.getSetting('WIND_UPLINK_SRC_SIM'),
+    );
     this.atc = new Atc(this.bus, false, false);
     this.aoc = new Aoc(this.bus, false);
 

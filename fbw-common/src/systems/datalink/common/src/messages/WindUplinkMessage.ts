@@ -1,3 +1,6 @@
+// Copyright (c) 2026 FlyByWire Simulations
+//
+// SPDX-License-Identifier: GPL-3.0
 import { Coordinates } from 'msfs-geo';
 
 export interface WindRequestMessage {
@@ -33,14 +36,14 @@ export function formatWindDownlinkMessage(message: WindRequestMessage): string {
       ? ''
       : `/WQ${message.cruiseWinds.flightLevels.map((level) => Math.round(level).toFixed(0)).join('.')}:${message.cruiseWinds.waypoints.map(
           (wp) => {
-            if (typeof wp === 'string') {
+            if (wp.ident !== undefined) {
               return wp;
             }
 
-            const latDeg = Math.abs(Math.trunc(wp.lat)).toFixed(0).padStart(2, '0');
-            const lonDeg = Math.abs(Math.trunc(wp.long)).toFixed(0).padStart(3, '0');
+            const latDeg = Math.abs(Math.trunc(wp.coordinates.lat)).toFixed(0).padStart(2, '0');
+            const lonDeg = Math.abs(Math.trunc(wp.coordinates.long)).toFixed(0).padStart(3, '0');
 
-            return `${wp.lat >= 0 ? 'N' : 'S'}${latDeg}${wp.long >= 0 ? 'E' : 'W'}${lonDeg}`;
+            return `${wp.coordinates.lat >= 0 ? 'N' : 'S'}${latDeg}${wp.coordinates.long >= 0 ? 'E' : 'W'}${lonDeg}`;
           },
         )}`;
 
@@ -64,9 +67,14 @@ export interface AlternateWindRequest {
   alternateIcao: string;
 }
 
+export interface CruiseWindRequestWaypoint {
+  ident?: string;
+  coordinates: Coordinates;
+}
+
 export interface CruiseWindRequest {
   flightLevels: number[];
-  waypoints: (string | Coordinates)[];
+  waypoints: CruiseWindRequestWaypoint[];
 }
 
 export interface WindUplinkMessage {

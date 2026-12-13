@@ -54,6 +54,7 @@ export const AtsuAocPage = () => {
   const [acarsState] = useSimVar('L:A32NX_ACARS_ACTIVE', 'boolean', 1000);
 
   const [sentryEnabled, setSentryEnabled] = usePersistentProperty(SENTRY_CONSENT_KEY, SentryConsentState.Refused);
+  const [windUplinkSource, setWindUplinkSource] = usePersistentSetting('WIND_UPLINK_SRC_SIM');
 
   const isUnavailableAcarsWeatherSource = (source: ConfigAtisSource | ConfigMetarSource) =>
     (source === ConfigWeatherMap.SAI && acarsProvider !== 'SAI') ||
@@ -281,6 +282,9 @@ export const AtsuAocPage = () => {
       </SettingItem>
       <SettingItem name={t('Settings.AtsuAoc.Telex')}>
         <Toggle value={telexEnabled === 'ENABLED'} onToggle={(toggleValue) => handleTelexToggle(toggleValue)} />
+      </SettingItem>
+      <SettingItem name={t('Settings.AtsuAoc.WindUplinkSourceSim')}>
+        <Toggle value={windUplinkSource} onToggle={(v) => setWindUplinkSource(v)}></Toggle>
       </SettingItem>
     </SettingsPage>
   );
