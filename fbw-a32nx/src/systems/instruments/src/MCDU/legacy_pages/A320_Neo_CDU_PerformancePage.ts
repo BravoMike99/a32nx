@@ -697,7 +697,7 @@ export class CDUPerformancePage {
 
     const bottomRowLabels = ['', ''];
     const bottomRowCells = ['', ''];
-    const allowPreviousPhase = !isCopyOfActivePlan || !isPhaseActive;
+    const allowPreviousPhase = !(isCopyOfActivePlan || isActivePlan) || !isPhaseActive;
     if (isActivePlan && isPhaseActive) {
       if (confirmAppr) {
         bottomRowLabels[0] = '\xa0CONFIRM[color]amber';
@@ -892,7 +892,7 @@ export class CDUPerformancePage {
 
     const bottomRowLabels = ['', ''];
     const bottomRowCells = ['', ''];
-    const allowPreviousPhase = !isCopyOfActivePlan || !isPhaseActive;
+    const allowPreviousPhase = !(isCopyOfActivePlan || isActivePlan) || !isPhaseActive;
     mcdu.leftInputDelay[5] = () => mcdu.getDelaySwitchPage();
     if (shouldShowPredTo) {
       mcdu.onRightInput[1] = (value, scratchpadCallback) => {
